@@ -1,0 +1,18 @@
+date,seance,exercice,series_prevues,reps_prevues,charge_cible,series_reelles,reps_reelles,charge_reelle,cardio_duree,ressenti
+2025-01-15,Push,Développé couché barre,4,10,80,4,10,80,0,4
+2025-01-15,Push,Développé incliné haltères,4,12,30,4,11,30,0,4
+2025-01-15,Push,Élévations latérales,3,15,12,3,15,12,0,5
+2025-01-15,Push,Triceps poulie,4,12,25,4,12,27.5,0,4
+2025-01-15,Push,Cardio vélo,0,0,0,0,0,0,20,4
+2025-01-17,Pull,Tractions,4,8,0,4,7,0,0,3
+2025-01-17,Pull,Rowing barre,4,10,70,4,10,70,0,4
+2025-01-17,Pull,Curl barre,4,12,30,4,12,30,0,4
+2025-01-17,Pull,Face pull,3,15,20,3,15,20,0,5
+2025-01-19,Legs,Squat barre,4,10,100,4,10,100,0,4
+2025-01-19,Legs,Presse à cuisses,4,12,180,4,12,180,0,4
+2025-01-19,Legs,Fentes marchées,3,12,20,3,12,20,0,3
+2025-01-19,Legs,Leg curl,4,12,50,4,12,50,0,4
+2025-01-19,Legs,Mollets debout,4,20,60,4,20,60,0,5
+2025-01-21,Full body,Soulevé de terre,4,6,140,4,6,140,0,5
+2025-01-21,Full body,Développé militaire,4,10,50,3,10,50,0,4
+2025-01-21,Full body,Cardio tapis,0,0,0,0,0,0,30,4

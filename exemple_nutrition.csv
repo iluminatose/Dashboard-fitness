@@ -1,0 +1,21 @@
+date,repas,aliment,quantite,calories,proteines,glucides,lipides
+2025-01-15,Petit-déjeuner,flocons d'avoine,80,303,10.4,54.4,5.6
+2025-01-15,Petit-déjeuner,skyr,200,130,22,8,0.4
+2025-01-15,Petit-déjeuner,banane,120,107,1.3,27.6,0.4
+2025-01-15,Déjeuner,blanc de poulet,200,240,50,0,3
+2025-01-15,Déjeuner,riz basmati,150,195,3.8,42,0.5
+2025-01-15,Déjeuner,brocoli,200,68,5.6,14,0.8
+2025-01-15,Déjeuner,huile d'olive,10,88,0,0,10
+2025-01-15,Goûter,whey protéine,35,130,28,2.1,1.4
+2025-01-15,Goûter,amandes,30,174,6.3,6.6,15
+2025-01-15,Dîner,saumon,180,374,36,0,23.4
+2025-01-15,Dîner,patate douce,200,172,3.2,40,0.2
+2025-01-15,Dîner,épinards,150,34,4.4,5.4,0.6
+2025-01-16,Petit-déjeuner,flocons d'avoine,80,303,10.4,54.4,5.6
+2025-01-16,Petit-déjeuner,yaourt 0%,200,80,9,10,0.2
+2025-01-16,Déjeuner,boeuf haché 5%,200,242,42,0,7.4
+2025-01-16,Déjeuner,pâtes cuites,200,262,10,50,2.2
+2025-01-16,Déjeuner,sauce tomate,100,30,1.5,6,0.2
+2025-01-16,Dîner,thon naturel,200,232,52,0,1
+2025-01-16,Dîner,quinoa cuit,150,180,6.6,31.5,2.9
+2025-01-16,Dîner,tomate,200,36,1.8,7.8,0.4

@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FitTrack" />
+  <meta name="theme-color" content="#0f1117" />
+  <title>FitTrack — Dashboard</title>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       VARIABLES & RESET
+    ============================================================ */
+    :root {
+      --bg:        #0f1117;
+      --bg2:       #161b27;
+      --bg3:       #1e2535;
+      --border:    rgba(255,255,255,0.07);
+      --text:      #e8ecf0;
+      --text2:     #8a95a3;
+      --text3:     #4d5a6a;
+      --accent:    #34d399;   /* emerald */
+      --accent2:   #60a5fa;  /* blue */
+      --accent3:   #f59e0b;  /* amber */
+      --danger:    #f87171;
+      --radius:    14px;
+      --radius-sm: 8px;
+      --shadow:    0 4px 24px rgba(0,0,0,0.4);
+      --font:      'DM Sans', sans-serif;
+      --mono:      'DM Mono', monospace;
+      --nav-h:     64px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       LAYOUT
+    ============================================================ */
+    #app {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px);
+    }
+
+    .page { display: none; padding: 0 16px; animation: fadeIn .2s ease; }
+    .page.active { display: block; }
+
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+    /* ============================================================
+       TOP HEADER
+    ============================================================ */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      padding: env(safe-area-inset-top, 16px) 16px 0;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+    }
+
+    .top-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .top-header h1 span { color: var(--accent); }
+
+    .date-badge {
+      font-size: 12px;
+      color: var(--text2);
+      font-family: var(--mono);
+      margin-top: 2px;
+      margin-bottom: 12px;
+    }
+
+    /* ============================================================
+       BOTTOM NAV
+    ============================================================ */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      background: rgba(22, 27, 39, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      height: var(--nav-h);
+      padding-bottom: var(--safe-bottom);
+      z-index: 200;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      color: var(--text3);
+      font-size: 10px;
+      font-family: var(--font);
+      font-weight: 500;
+      cursor: pointer;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      transition: color .15s;
+      min-width: 52px;
+    }
+
+    .nav-btn svg { width: 22px; height: 22px; stroke-width: 1.8; }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn:active { opacity: .7; }
+
+    /* ============================================================
+       CARDS
+    ============================================================ */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text2);
+      margin-bottom: 12px;
+    }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      background: var(--bg3);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+    .stat-value { font-size: 22px; font-weight: 700; letter-spacing: -1px; }
+    .stat-unit  { font-size: 13px; color: var(--text2); font-weight: 400; margin-left: 2px; }
+    .stat-sub   { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    .stat-card.accent  .stat-value { color: var(--accent); }
+    .stat-card.blue    .stat-value { color: var(--accent2); }
+    .stat-card.amber   .stat-value { color: var(--accent3); }
+    .stat-card.danger  .stat-value { color: var(--danger); }
+
+    /* Progress bar */
+    .progress-wrap { margin-top: 10px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+    .progress-bar { height: 6px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), #6ee7b7); transition: width .6s ease; }
+
+    /* ============================================================
+       SECTION TITLES
+    ============================================================ */
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      margin: 20px 0 14px;
+    }
+
+    /* ============================================================
+       FORMS
+    ============================================================ */
+    .form-group { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      padding: 12px 14px;
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a95a3' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #0a1a12;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 13px 20px;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity .15s, transform .1s;
+      letter-spacing: .2px;
+    }
+
+    .btn:active { opacity: .8; transform: scale(.98); }
+    .btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 9px 14px; font-size: 13px; width: auto; }
+    .btn-blue { background: var(--accent2); color: #0a1020; }
+
+    .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+
+    /* ============================================================
+       CHARTS
+    ============================================================ */
+    .chart-wrap { position: relative; height: 180px; margin-top: 4px; }
+
+    /* ============================================================
+       LIST ITEMS
+    ============================================================ */
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-item:last-child { border-bottom: none; }
+
+    .list-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 16px;
+    }
+
+    .list-icon.green  { background: rgba(52,211,153,.15); }
+    .list-icon.blue   { background: rgba(96,165,250,.15); }
+    .list-icon.amber  { background: rgba(245,158,11,.15); }
+    .list-icon.red    { background: rgba(248,113,113,.15); }
+
+    .list-body { flex: 1; min-width: 0; }
+    .list-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-sub  { font-size: 12px; color: var(--text2); }
+    .list-value { font-size: 14px; font-weight: 600; font-family: var(--mono); white-space: nowrap; }
+
+    /* ============================================================
+       BADGES
+    ============================================================ */
+    .badges-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .badge-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+      transition: border-color .2s;
+    }
+
+    .badge-card.earned { border-color: var(--accent); background: rgba(52,211,153,.06); }
+
+    .badge-icon { font-size: 28px; margin-bottom: 6px; filter: grayscale(1) opacity(.3); }
+    .badge-card.earned .badge-icon { filter: none; }
+    .badge-name { font-size: 12px; font-weight: 600; color: var(--text2); }
+    .badge-card.earned .badge-name { color: var(--accent); }
+    .badge-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    /* ============================================================
+       TABS
+    ============================================================ */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      background: var(--bg3);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .tab {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text2);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+
+    .tab.active { background: var(--bg2); color: var(--text); }
+
+    /* ============================================================
+       TOAST
+    ============================================================ */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--accent);
+      color: #0a1a12;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 99px;
+      opacity: 0;
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ============================================================
+       IMPORT ZONE
+    ============================================================ */
+    .import-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s;
+      position: relative;
+    }
+
+    .import-zone:hover, .import-zone.hover { border-color: var(--accent); }
+    .import-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .import-zone .iz-icon { font-size: 32px; margin-bottom: 8px; }
+    .import-zone .iz-text { font-size: 14px; color: var(--text2); }
+    .import-zone .iz-sub  { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+    /* ============================================================
+       MISC
+    ============================================================ */
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .text-muted { color: var(--text2); font-size: 13px; }
+    .mono { font-family: var(--mono); }
+    .green { color: var(--accent); }
+    .red   { color: var(--danger); }
+    .amber { color: var(--accent3); }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .row .form-group { flex: 1; }
+
+    .empty-state { text-align: center; padding: 32px 20px; color: var(--text3); font-size: 14px; }
+    .empty-state .es-icon { font-size: 40px; margin-bottom: 10px; }
+
+    /* Meals table */
+    .meal-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .meal-table th { text-align: left; color: var(--text3); font-weight: 600; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .meal-table td { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+    .meal-table tr:last-child td { border-bottom: none; }
+
+    /* Pill */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(52,211,153,.12);
+      color: var(--accent);
+    }
+    .pill.blue  { background: rgba(96,165,250,.12); color: var(--accent2); }
+    .pill.amber { background: rgba(245,158,11,.12); color: var(--accent3); }
+    .pill.red   { background: rgba(248,113,113,.12); color: var(--danger); }
+
+    /* Scrollable list */
+    .scroll-list { max-height: 320px; overflow-y: auto; }
+    .scroll-list::-webkit-scrollbar { width: 4px; }
+    .scroll-list::-webkit-scrollbar-track { background: transparent; }
+    .scroll-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Input number hide arrows */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* Estimated date */
+    .est-date { font-family: var(--mono); font-size: 18px; color: var(--accent2); font-weight: 700; }
+
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     TOP HEADER (injected per page by JS)
+============================================================ -->
+<div class="top-header" id="topHeader">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <h1>Fit<span>Track</span></h1>
+      <div class="date-badge" id="currentDate"></div>
+    </div>
+    <div id="weightBadge" style="font-size:13px;color:var(--text2);font-family:var(--mono);text-align:right;"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP PAGES
+============================================================ -->
+<div id="app">
+
+  <!-- ========== PAGE: DASHBOARD ========== -->
+  <div class="page active" id="page-dashboard">
+    <div class="section-title" style="margin-top:16px;">Vue d'ensemble</div>
+
+    <!-- Weight progress -->
+    <div class="card" id="weightCard">
+      <div class="card-title">Progression du poids</div>
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <div class="stat-label">Poids actuel</div>
+          <div class="stat-value" id="currentWeight">—<span class="stat-unit">kg</span></div>
+          <div class="stat-sub" id="weightTrend">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Objectif</div>
+          <div class="stat-value" id="goalWeight">—<span class="stat-unit">kg</span></div>
+          <div class="stat-sub" id="weightRemaining">Reste —</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Perdu</div>
+          <div class="stat-value" id="weightLost">—<span class="stat-unit">kg</span></div>
+          <div class="stat-sub" id="startWeight">Départ —</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Estimée objectif</div>
+          <div class="stat-value" style="font-size:14px;" id="estimatedDate">—</div>
+          <div class="stat-sub">selon tendance</div>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Progression</span><span id="progressPct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Nutrition -->
+    <div class="card">
+      <div class="card-title">Nutrition — 7 jours</div>
+      <div class="stats-grid">
+        <div class="stat-card amber">
+          <div class="stat-label">Moy. calories</div>
+          <div class="stat-value" id="avgCal">—<span class="stat-unit">kcal</span></div>
+          <div class="stat-sub" id="calGoalDiff">—</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Moy. protéines</div>
+          <div class="stat-value" id="avgProt">—<span class="stat-unit">g</span></div>
+          <div class="stat-sub" id="protGoalDiff">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Déficit estimé</div>
+          <div class="stat-value" id="deficit">—<span class="stat-unit">kcal</span></div>
+          <div class="stat-sub">vs objectif</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Adhérence</div>
+          <div class="stat-value" id="adherence">—<span class="stat-unit">%</span></div>
+          <div class="stat-sub">nutrition</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Training & Steps -->
+    <div class="card">
+      <div class="card-title">Activité</div>
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <div class="stat-label">Séances / semaine</div>
+          <div class="stat-value" id="weekSessions">—</div>
+          <div class="stat-sub" id="sessionGoal">Objectif —</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Taux réussite</div>
+          <div class="stat-value" id="successRate">—<span class="stat-unit">%</span></div>
+          <div class="stat-sub">séances</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Pas moy. 7j</div>
+          <div class="stat-value" id="avgSteps">—</div>
+          <div class="stat-sub" id="stepsGoalDiff">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Jours de suivi</div>
+          <div class="stat-value" id="trackingDays">—</div>
+          <div class="stat-sub">total</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weight chart -->
+    <div class="card">
+      <div class="card-title">Courbe du poids</div>
+      <div class="chart-wrap">
+        <canvas id="weightChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Calories chart -->
+    <div class="card">
+      <div class="card-title">Calories & Protéines — 14 jours</div>
+      <div class="chart-wrap">
+        <canvas id="calChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: NUTRITION ========== -->
+  <div class="page" id="page-nutrition">
+    <div class="section-title" style="margin-top:16px;">Nutrition</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchNutriTab('add')">Ajouter repas</button>
+      <button class="tab" onclick="switchNutriTab('today')">Aujourd'hui</button>
+      <button class="tab" onclick="switchNutriTab('history')">Historique</button>
+    </div>
+
+    <!-- TAB: Add meal -->
+    <div id="nutri-tab-add">
+      <div class="card">
+        <div class="card-title">Nouveau repas / aliment</div>
+
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="mealDate" />
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label>Repas</label>
+            <select id="mealType">
+              <option value="Petit-déjeuner">Petit-déjeuner</option>
+              <option value="Déjeuner">Déjeuner</option>
+              <option value="Goûter">Goûter</option>
+              <option value="Dîner">Dîner</option>
+              <option value="Collation">Collation</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Aliment</label>
+          <input type="text" id="mealFood" placeholder="ex: Poulet grillé" list="foodSuggestions" />
+          <datalist id="foodSuggestions"></datalist>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label>Quantité (g/ml)</label>
+            <input type="number" id="mealQty" placeholder="150" min="0" step="5" />
+          </div>
+          <div class="form-group">
+            <label>Calories</label>
+            <input type="number" id="mealCal" placeholder="auto" min="0" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label>Protéines (g)</label>
+            <input type="number" id="mealProt" placeholder="0" min="0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>Glucides (g)</label>
+            <input type="number" id="mealCarbs" placeholder="0" min="0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>Lipides (g)</label>
+            <input type="number" id="mealFat" placeholder="0" min="0" step="0.1" />
+          </div>
+        </div>
+
+        <!-- Quick food lookup -->
+        <div class="card" style="background:var(--bg3);margin-top:4px;margin-bottom:12px;">
+          <div class="card-title">Base aliments rapide</div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <input type="text" id="foodSearch" placeholder="Chercher un aliment…" oninput="searchFood()" />
+          </div>
+          <div id="foodResults" style="font-size:13px;color:var(--text2);">Tapez pour chercher…</div>
+        </div>
+
+        <button class="btn" onclick="addMeal()">✚ Ajouter l'aliment</button>
+      </div>
+
+      <!-- Today summary while in add tab -->
+      <div class="card" id="addTabSummary">
+        <div class="card-title">Total du jour</div>
+        <div class="stats-grid" id="addTabStats" style="grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB: Today -->
+    <div id="nutri-tab-today" style="display:none;">
+      <div class="card">
+        <div class="card-title">Bilan du jour <span id="todayDateLabel" style="font-weight:400;color:var(--text3);"></span></div>
+        <div class="stats-grid" id="todayNutriStats" style="grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;"></div>
+        <div class="progress-wrap" style="margin-top:14px;">
+          <div class="progress-label"><span>Calories</span><span id="calProgressLabel"></span></div>
+          <div class="progress-bar"><div class="progress-fill" id="calProgressFill" style="width:0%"></div></div>
+        </div>
+        <div class="progress-wrap" style="margin-top:10px;">
+          <div class="progress-label"><span>Protéines</span><span id="protProgressLabel"></span></div>
+          <div class="progress-bar"><div class="progress-fill" id="protProgressFill" style="width:0%;background:linear-gradient(90deg,var(--accent2),#93c5fd)"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Repas du jour</div>
+        <div id="todayMeals" class="scroll-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB: History -->
+    <div id="nutri-tab-history" style="display:none;">
+      <div class="card">
+        <div class="card-title">Graphiques</div>
+        <div class="chart-wrap"><canvas id="nutri7Chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Protéines 7 jours</div>
+        <div class="chart-wrap"><canvas id="prot7Chart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: TRAINING ========== -->
+  <div class="page" id="page-training">
+    <div class="section-title" style="margin-top:16px;">Entraînement</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTrainTab('add')">Ajouter</button>
+      <button class="tab" onclick="switchTrainTab('history')">Historique</button>
+      <button class="tab" onclick="switchTrainTab('stats')">Stats</button>
+    </div>
+
+    <!-- TAB: Add session -->
+    <div id="train-tab-add">
+      <div class="card">
+        <div class="card-title">Séance</div>
+        <div class="row">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="trainDate" />
+          </div>
+          <div class="form-group">
+            <label>Type de séance</label>
+            <input type="text" id="trainType" placeholder="Push, Pull, Legs…" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Exercice</label>
+          <input type="text" id="trainExo" placeholder="Développé couché…" />
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>Séries prévues</label>
+            <input type="number" id="trainSeriesPrev" placeholder="4" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Reps prévues</label>
+            <input type="number" id="trainRepsPrev" placeholder="10" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Charge cible</label>
+            <input type="number" id="trainChargePrev" placeholder="80" min="0" step="2.5" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>Séries réelles</label>
+            <input type="number" id="trainSeriesReal" placeholder="4" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Reps réelles</label>
+            <input type="number" id="trainRepsReal" placeholder="10" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Charge réelle</label>
+            <input type="number" id="trainChargeReal" placeholder="80" min="0" step="2.5" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>Cardio (min)</label>
+            <input type="number" id="trainCardio" placeholder="0" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Ressenti (1-5)</label>
+            <input type="number" id="trainFeeling" placeholder="4" min="1" max="5" />
+          </div>
+        </div>
+        <button class="btn" onclick="addTraining()">✚ Enregistrer l'exercice</button>
+      </div>
+    </div>
+
+    <!-- TAB: History -->
+    <div id="train-tab-history" style="display:none;">
+      <div class="card">
+        <div class="card-title">Sessions récentes</div>
+        <div id="trainHistoryList" class="scroll-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB: Stats -->
+    <div id="train-tab-stats" style="display:none;">
+      <div class="card">
+        <div class="card-title">Séances par semaine</div>
+        <div class="chart-wrap"><canvas id="trainWeekChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Stats globales</div>
+        <div class="stats-grid" id="trainGlobalStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: HEALTH ========== -->
+  <div class="page" id="page-health">
+    <div class="section-title" style="margin-top:16px;">Santé & Pas</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchHealthTab('add')">Saisir</button>
+      <button class="tab" onclick="switchHealthTab('chart')">Graphique</button>
+    </div>
+
+    <!-- TAB: Add -->
+    <div id="health-tab-add">
+      <div class="card">
+        <div class="card-title">Données du jour</div>
+
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="healthDate" />
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label>Poids (kg)</label>
+            <input type="number" id="healthWeight" placeholder="135.0" min="40" max="300" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>Pas</label>
+            <input type="number" id="healthSteps" placeholder="8000" min="0" step="100" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label>Sommeil (h)</label>
+            <input type="number" id="healthSleep" placeholder="7.5" min="0" max="24" step="0.25" />
+          </div>
+          <div class="form-group">
+            <label>Énergie (1-5)</label>
+            <input type="number" id="healthEnergy" placeholder="4" min="1" max="5" />
+          </div>
+          <div class="form-group">
+            <label>Stress (1-5)</label>
+            <input type="number" id="healthStress" placeholder="2" min="1" max="5" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Glycémie matin (mg/dL)</label>
+          <input type="number" id="healthGlucose" placeholder="0" min="0" step="1" />
+        </div>
+
+        <div class="form-group">
+          <label>Mensurations (cm)</label>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>Taille</label>
+            <input type="number" id="measWaist" placeholder="120" step="0.5" min="40" />
+          </div>
+          <div class="form-group">
+            <label>Poitrine</label>
+            <input type="number" id="measChest" placeholder="115" step="0.5" min="40" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>Bras</label>
+            <input type="number" id="measArm" placeholder="40" step="0.5" min="10" />
+          </div>
+          <div class="form-group">
+            <label>Cuisse</label>
+            <input type="number" id="measThigh" placeholder="68" step="0.5" min="20" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Commentaire</label>
+          <textarea id="healthComment" rows="2" placeholder="Note du jour…"></textarea>
+        </div>
+
+        <button class="btn" onclick="addHealth()">✚ Enregistrer</button>
+      </div>
+
+      <!-- Today quick stats -->
+      <div class="card">
+        <div class="card-title">Pas — 7 jours</div>
+        <div class="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-label">Moy. 7 jours</div>
+            <div class="stat-value" id="avgStepsCard">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Hier</div>
+            <div class="stat-value" id="yesterdaySteps">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Chart -->
+    <div id="health-tab-chart" style="display:none;">
+      <div class="card">
+        <div class="card-title">Pas / jour — 14 jours</div>
+        <div class="chart-wrap"><canvas id="stepsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Historique santé</div>
+        <div id="healthHistoryList" class="scroll-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: GOALS ========== -->
+  <div class="page" id="page-goals">
+    <div class="section-title" style="margin-top:16px;">Objectifs</div>
+
+    <div class="card">
+      <div class="card-title">Poids</div>
+      <div class="row">
+        <div class="form-group">
+          <label>Poids de départ (kg)</label>
+          <input type="number" id="gStartWeight" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label>Poids objectif (kg)</label>
+          <input type="number" id="gGoalWeight" step="0.1" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Nutrition</div>
+      <div class="row">
+        <div class="form-group">
+          <label>Calories objectif</label>
+          <input type="number" id="gCalGoal" step="50" />
+        </div>
+        <div class="form-group">
+          <label>Protéines min (g)</label>
+          <input type="number" id="gProtMin" step="5" />
+        </div>
+        <div class="form-group">
+          <label>Protéines max (g)</label>
+          <input type="number" id="gProtMax" step="5" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Activité</div>
+      <div class="row">
+        <div class="form-group">
+          <label>Pas min / jour</label>
+          <input type="number" id="gStepsMin" step="500" />
+        </div>
+        <div class="form-group">
+          <label>Pas max / jour</label>
+          <input type="number" id="gStepsMax" step="500" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Séances min / semaine</label>
+          <input type="number" id="gSessionsMin" step="1" min="1" max="7" />
+        </div>
+        <div class="form-group">
+          <label>Séances max / semaine</label>
+          <input type="number" id="gSessionsMax" step="1" min="1" max="7" />
+        </div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="saveGoals()">💾 Enregistrer les objectifs</button>
+
+    <div class="divider"></div>
+    <div class="section-title" style="font-size:16px;">Import / Export</div>
+
+    <div class="card">
+      <div class="card-title">Importer des données CSV</div>
+      <div style="display:grid;gap:10px;">
+        <div class="import-zone" id="izNutrition">
+          <input type="file" accept=".csv,.json" onchange="importCSV(event,'nutrition')" />
+          <div class="iz-icon">🥗</div>
+          <div class="iz-text">Nutrition CSV / JSON</div>
+          <div class="iz-sub">date,repas,aliment,quantite,calories…</div>
+        </div>
+        <div class="import-zone" id="izTraining">
+          <input type="file" accept=".csv,.json" onchange="importCSV(event,'training')" />
+          <div class="iz-icon">🏋️</div>
+          <div class="iz-text">Entraînement CSV / JSON</div>
+          <div class="iz-sub">date,seance,exercice,series…</div>
+        </div>
+        <div class="import-zone" id="izHealth">
+          <input type="file" accept=".csv,.json" onchange="importCSV(event,'health')" />
+          <div class="iz-icon">❤️</div>
+          <div class="iz-text">Santé / Pas CSV / JSON</div>
+          <div class="iz-sub">date,poids,pas,sommeil…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Exporter toutes les données</div>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" onclick="exportJSON()">📦 Export JSON</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('nutrition')">🥗 CSV Nutrition</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('training')">🏋️ CSV Training</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('health')">❤️ CSV Santé</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:var(--danger)">Zone danger</div>
+      <button class="btn btn-danger" onclick="resetAllData()">🗑️ Supprimer toutes les données</button>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: BADGES ========== -->
+  <div class="page" id="page-badges">
+    <div class="section-title" style="margin-top:16px;">Badges & Motivation</div>
+    <div class="card">
+      <div class="badges-grid" id="badgesGrid"></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ============================================================
+     BOTTOM NAVIGATION
+============================================================ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('dashboard',this)" id="nav-dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-btn" onclick="showPage('nutrition',this)" id="nav-nutrition">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2a7 7 0 0 1 7 7c0 4-3 6-3 9H8c0-3-3-5-3-9a7 7 0 0 1 7-7z"/><line x1="8" y1="22" x2="16" y2="22"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+    Nutrition
+  </button>
+  <button class="nav-btn" onclick="showPage('training',this)" id="nav-training">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11M4 10h16M6.5 14h11M4 17.5h16"/><rect x="2" y="3" width="20" height="18" rx="3"/></svg>
+    Training
+  </button>
+  <button class="nav-btn" onclick="showPage('health',this)" id="nav-health">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+    Santé
+  </button>
+  <button class="nav-btn" onclick="showPage('goals',this)" id="nav-goals">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+    Objectifs
+  </button>
+  <button class="nav-btn" onclick="showPage('badges',this)" id="nav-badges">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>
+    Badges
+  </button>
+</nav>
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+/* ================================================================
+   FOOD DATABASE (calories per 100g, macros per 100g)
+   Format: [cal, proteines, glucides, lipides]
+================================================================ */
+const FOOD_DB = {
+  // Viandes & poissons
+  "poulet grillé":      [165, 31, 0, 3.6],
+  "poulet cuit":        [165, 31, 0, 3.6],
+  "blanc de poulet":    [120, 25, 0, 1.5],
+  "dinde":              [135, 29, 0, 1],
+  "boeuf haché 5%":     [121, 21, 0, 3.7],
+  "boeuf haché 15%":    [215, 18, 0, 15],
+  "steak":              [175, 26, 0, 7],
+  "saumon":             [208, 20, 0, 13],
+  "thon naturel":       [116, 26, 0, 0.5],
+  "crevettes":          [85,  20, 0, 0.5],
+  "oeuf":               [155, 13, 1, 11],
+  "blanc d'oeuf":       [52,  11, 0.7, 0.2],
+  // Produits laitiers
+  "fromage blanc 0%":   [45,  8, 4, 0.2],
+  "yaourt nature":      [59,  3.5, 4.7, 3.3],
+  "yaourt 0%":          [40,  4.5, 5, 0.1],
+  "skyr":               [65,  11, 4, 0.2],
+  "lait demi-écrémé":   [46,  3.2, 4.8, 1.6],
+  "cottage cheese":     [98,  11, 3.4, 4.3],
+  "whey protéine":      [370, 80, 6, 4],
+  // Céréales & féculents
+  "riz cuit":           [130, 2.7, 28, 0.3],
+  "riz basmati":        [130, 2.5, 28, 0.3],
+  "pâtes cuites":       [131, 5, 25, 1.1],
+  "pain complet":       [247, 8.5, 41, 3.4],
+  "flocons d'avoine":   [379, 13, 68, 7],
+  "quinoa cuit":        [120, 4.4, 21, 1.9],
+  "patate douce":       [86,  1.6, 20, 0.1],
+  "pomme de terre":     [77,  2, 17, 0.1],
+  // Légumes
+  "brocoli":            [34,  2.8, 7, 0.4],
+  "épinards":           [23,  2.9, 3.6, 0.4],
+  "courgette":          [17,  1.2, 3.1, 0.3],
+  "tomate":             [18,  0.9, 3.9, 0.2],
+  "salade verte":       [15,  1.2, 2.9, 0.2],
+  "carottes":           [41,  0.9, 9.6, 0.2],
+  "champignons":        [22,  3.1, 3.3, 0.3],
+  "poivron":            [31,  1, 6, 0.3],
+  "haricots verts":     [31,  1.8, 5.7, 0.1],
+  // Légumineuses
+  "lentilles cuites":   [116, 9, 20, 0.4],
+  "pois chiches cuits": [164, 8.9, 27, 2.6],
+  "haricots rouges":    [127, 8.7, 22, 0.5],
+  // Fruits
+  "banane":             [89,  1.1, 23, 0.3],
+  "pomme":              [52,  0.3, 14, 0.2],
+  "orange":             [47,  0.9, 12, 0.1],
+  "fraise":             [32,  0.7, 7.7, 0.3],
+  "myrtille":           [57,  0.7, 14, 0.3],
+  "avocat":             [160, 2, 9, 15],
+  // Matières grasses
+  "huile d'olive":      [884, 0, 0, 100],
+  "huile de coco":      [862, 0, 0, 100],
+  "beurre":             [717, 0.9, 0.1, 81],
+  "amandes":            [579, 21, 22, 50],
+  "noix":               [654, 15, 14, 65],
+  "beurre de cacahuète":[588, 25, 20, 50],
+  // Divers
+  "chocolat noir 70%":  [598, 7.8, 46, 43],
+  "miel":               [304, 0.3, 82, 0],
+  "sauce tomate":       [30,  1.5, 6, 0.2],
+};
+
+/* ================================================================
+   STATE & LOCALSTORAGE
+================================================================ */
+const LS_KEYS = {
+  nutrition: 'ft_nutrition',
+  training:  'ft_training',
+  health:    'ft_health',
+  goals:     'ft_goals',
+  badges:    'ft_badges',
+};
+
+// Default goals
+const DEFAULT_GOALS = {
+  startWeight:  135,
+  goalWeight:   110,
+  calGoal:      2800,
+  protMin:      200,
+  protMax:      220,
+  stepsMin:     8000,
+  stepsMax:     10000,
+  sessionsMin:  4,
+  sessionsMax:  5,
+};
+
+function load(key)   { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
+function save(key,v) { localStorage.setItem(key, JSON.stringify(v)); }
+
+let data = {
+  nutrition: load(LS_KEYS.nutrition) || [],
+  training:  load(LS_KEYS.training)  || [],
+  health:    load(LS_KEYS.health)    || [],
+  goals:     load(LS_KEYS.goals)     || { ...DEFAULT_GOALS },
+  badges:    load(LS_KEYS.badges)    || {},
+};
+
+function persist(type) { save(LS_KEYS[type], data[type]); }
+
+/* ================================================================
+   UTILITIES
+================================================================ */
+function today() { return new Date().toISOString().slice(0,10); }
+
+function formatDate(d) {
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'2-digit' });
+}
+
+function getLastNDays(n) {
+  const days = [];
+  for (let i = n-1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  return days;
+}
+
+function getWeekStart(d) {
+  const dt = new Date(d + 'T00:00:00');
+  const day = dt.getDay();
+  const diff = (day === 0 ? -6 : 1) - day;
+  dt.setDate(dt.getDate() + diff);
+  return dt.toISOString().slice(0,10);
+}
+
+function avg(arr) { return arr.length ? arr.reduce((a,b) => a+b, 0) / arr.length : 0; }
+function sum(arr) { return arr.reduce((a,b) => a+b, 0); }
+
+function toast(msg, duration=2200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function val(id) { return document.getElementById(id).value.trim(); }
+function set(id, v) { const el=document.getElementById(id); if(el) el.textContent = v; }
+
+/* ================================================================
+   NAVIGATION
+================================================================ */
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  // Refresh page content
+  if (name === 'dashboard') refreshDashboard();
+  if (name === 'nutrition') { refreshNutritionToday(); refreshNutriCharts(); }
+  if (name === 'training')  { refreshTrainHistory(); refreshTrainStats(); }
+  if (name === 'health')    { refreshHealthStats(); refreshStepsChart(); refreshHealthHistory(); }
+  if (name === 'goals')     fillGoalInputs();
+  if (name === 'badges')    renderBadges();
+}
+
+/* Tab switchers */
+function switchNutriTab(t) {
+  ['add','today','history'].forEach(n => {
+    document.getElementById('nutri-tab-'+n).style.display = n===t ? '' : 'none';
+  });
+  document.querySelectorAll('#page-nutrition .tab').forEach((b,i) => {
+    b.classList.toggle('active', ['add','today','history'][i] === t);
+  });
+  if (t==='today') refreshNutritionToday();
+  if (t==='history') refreshNutriCharts();
+}
+
+function switchTrainTab(t) {
+  ['add','history','stats'].forEach(n => {
+    document.getElementById('train-tab-'+n).style.display = n===t ? '' : 'none';
+  });
+  document.querySelectorAll('#page-training .tab').forEach((b,i) => {
+    b.classList.toggle('active', ['add','history','stats'][i] === t);
+  });
+  if (t==='history') refreshTrainHistory();
+  if (t==='stats') refreshTrainStats();
+}
+
+function switchHealthTab(t) {
+  ['add','chart'].forEach(n => {
+    document.getElementById('health-tab-'+n).style.display = n===t ? '' : 'none';
+  });
+  document.querySelectorAll('#page-health .tab').forEach((b,i) => {
+    b.classList.toggle('active', ['add','chart'][i] === t);
+  });
+  if (t==='chart') { refreshStepsChart(); refreshHealthHistory(); }
+}
+
+/* ================================================================
+   FOOD SEARCH
+================================================================ */
+function searchFood() {
+  const q = document.getElementById('foodSearch').value.toLowerCase().trim();
+  const res = document.getElementById('foodResults');
+  if (!q || q.length < 2) { res.innerHTML = 'Tapez pour chercher…'; return; }
+
+  const matches = Object.keys(FOOD_DB).filter(f => f.includes(q));
+  if (!matches.length) { res.innerHTML = '<span style="color:var(--text3)">Aucun résultat</span>'; return; }
+
+  res.innerHTML = matches.slice(0,8).map(f => {
+    const [c,p,g,l] = FOOD_DB[f];
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="selectFood('${f}')">
+      <div>
+        <div style="font-weight:500;">${f}</div>
+        <div style="font-size:11px;color:var(--text3);">P: ${p}g | G: ${g}g | L: ${l}g / 100g</div>
+      </div>
+      <div style="font-family:var(--mono);color:var(--amber);font-size:13px;">${c} kcal</div>
+    </div>`;
+  }).join('');
+
+  // Update datalist
+  const dl = document.getElementById('foodSuggestions');
+  dl.innerHTML = matches.map(f => `<option value="${f}">`).join('');
+}
+
+function selectFood(name) {
+  document.getElementById('mealFood').value = name;
+  autoCalc(name, num('mealQty') || 100);
+  document.getElementById('foodSearch').value = '';
+  document.getElementById('foodResults').innerHTML = 'Tapez pour chercher…';
+}
+
+document.getElementById('mealFood').addEventListener('change', function() {
+  autoCalc(this.value.toLowerCase(), num('mealQty') || 100);
+});
+
+document.getElementById('mealQty').addEventListener('input', function() {
+  autoCalc(val('mealFood').toLowerCase(), parseFloat(this.value) || 0);
+});
+
+function autoCalc(food, qty) {
+  if (!food || !qty) return;
+  const entry = FOOD_DB[food];
+  if (!entry) return;
+  const [c,p,g,l] = entry;
+  const factor = qty / 100;
+  document.getElementById('mealCal').value  = Math.round(c * factor);
+  document.getElementById('mealProt').value = (p * factor).toFixed(1);
+  document.getElementById('mealCarbs').value= (g * factor).toFixed(1);
+  document.getElementById('mealFat').value  = (l * factor).toFixed(1);
+}
+
+/* ================================================================
+   ADD MEAL
+================================================================ */
+function addMeal() {
+  const entry = {
+    id:       Date.now(),
+    date:     val('mealDate') || today(),
+    repas:    val('mealType'),
+    aliment:  val('mealFood'),
+    quantite: num('mealQty'),
+    calories: num('mealCal'),
+    proteines:num('mealProt'),
+    glucides: num('mealCarbs'),
+    lipides:  num('mealFat'),
+  };
+  if (!entry.aliment) { toast('⚠️ Indique un aliment'); return; }
+  if (!entry.calories && !entry.proteines) { toast('⚠️ Remplis au moins les calories'); return; }
+
+  data.nutrition.push(entry);
+  persist('nutrition');
+  checkBadges();
+  refreshAddTabSummary();
+  toast('✅ Repas ajouté !');
+
+  // Reset food fields only
+  ['mealFood','mealQty','mealCal','mealProt','mealCarbs','mealFat'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+
+/* ================================================================
+   ADD TRAINING
+================================================================ */
+function addTraining() {
+  const entry = {
+    id:            Date.now(),
+    date:          val('trainDate') || today(),
+    seance:        val('trainType'),
+    exercice:      val('trainExo'),
+    series_prevues:num('trainSeriesPrev'),
+    reps_prevues:  num('trainRepsPrev'),
+    charge_cible:  num('trainChargePrev'),
+    series_reelles:num('trainSeriesReal'),
+    reps_reelles:  num('trainRepsReal'),
+    charge_reelle: num('trainChargeReal'),
+    cardio_duree:  num('trainCardio'),
+    ressenti:      num('trainFeeling'),
+  };
+  if (!entry.exercice && !entry.seance) { toast('⚠️ Remplis le type de séance'); return; }
+
+  data.training.push(entry);
+  persist('training');
+  checkBadges();
+  toast('✅ Séance enregistrée !');
+
+  ['trainExo','trainSeriesPrev','trainRepsPrev','trainChargePrev',
+   'trainSeriesReal','trainRepsReal','trainChargeReal','trainCardio','trainFeeling']
+   .forEach(id => document.getElementById(id).value = '');
+}
+
+/* ================================================================
+   ADD HEALTH
+================================================================ */
+function addHealth() {
+  const entry = {
+    id:             Date.now(),
+    date:           val('healthDate') || today(),
+    poids:          num('healthWeight') || null,
+    pas:            num('healthSteps')  || null,
+    sommeil:        num('healthSleep')  || null,
+    energie:        num('healthEnergy') || null,
+    stress:         num('healthStress') || null,
+    glycemie_matin: num('healthGlucose')|| null,
+    tour_taille:    num('measWaist')    || null,
+    tour_poitrine:  num('measChest')    || null,
+    tour_bras:      num('measArm')      || null,
+    tour_cuisse:    num('measThigh')    || null,
+    commentaire:    val('healthComment'),
+  };
+
+  // Remove existing entry for same date
+  data.health = data.health.filter(h => h.date !== entry.date);
+  data.health.push(entry);
+  data.health.sort((a,b) => a.date.localeCompare(b.date));
+  persist('health');
+  checkBadges();
+  refreshHealthStats();
+  toast('✅ Données santé enregistrées !');
+
+  ['healthWeight','healthSteps','healthSleep','healthEnergy','healthStress',
+   'healthGlucose','measWaist','measChest','measArm','measThigh','healthComment']
+   .forEach(id => document.getElementById(id).value = '');
+}
+
+/* ================================================================
+   GOALS
+================================================================ */
+function fillGoalInputs() {
+  const g = data.goals;
+  document.getElementById('gStartWeight').value = g.startWeight;
+  document.getElementById('gGoalWeight').value  = g.goalWeight;
+  document.getElementById('gCalGoal').value     = g.calGoal;
+  document.getElementById('gProtMin').value     = g.protMin;
+  document.getElementById('gProtMax').value     = g.protMax;
+  document.getElementById('gStepsMin').value    = g.stepsMin;
+  document.getElementById('gStepsMax').value    = g.stepsMax;
+  document.getElementById('gSessionsMin').value = g.sessionsMin;
+  document.getElementById('gSessionsMax').value = g.sessionsMax;
+}
+
+function saveGoals() {
+  data.goals = {
+    startWeight:  num('gStartWeight') || DEFAULT_GOALS.startWeight,
+    goalWeight:   num('gGoalWeight')  || DEFAULT_GOALS.goalWeight,
+    calGoal:      num('gCalGoal')     || DEFAULT_GOALS.calGoal,
+    protMin:      num('gProtMin')     || DEFAULT_GOALS.protMin,
+    protMax:      num('gProtMax')     || DEFAULT_GOALS.protMax,
+    stepsMin:     num('gStepsMin')    || DEFAULT_GOALS.stepsMin,
+    stepsMax:     num('gStepsMax')    || DEFAULT_GOALS.stepsMax,
+    sessionsMin:  num('gSessionsMin') || DEFAULT_GOALS.sessionsMin,
+    sessionsMax:  num('gSessionsMax') || DEFAULT_GOALS.sessionsMax,
+  };
+  save(LS_KEYS.goals, data.goals);
+  toast('✅ Objectifs sauvegardés !');
+}
+
+/* ================================================================
+   DASHBOARD REFRESH
+================================================================ */
+function refreshDashboard() {
+  const g = data.goals;
+
+  // --- Current weight ---
+  const healthSorted = [...data.health].sort((a,b) => b.date.localeCompare(a.date));
+  const latestHealth = healthSorted.find(h => h.poids);
+  const currentW = latestHealth ? latestHealth.poids : null;
+
+  set('currentWeight', currentW ? currentW.toFixed(1) : '—');
+  set('goalWeight',    g.goalWeight);
+  set('startWeight',   'Départ ' + g.startWeight + ' kg');
+
+  const lost = currentW ? (g.startWeight - currentW) : null;
+  const remaining = currentW ? (currentW - g.goalWeight) : null;
+
+  set('weightLost',    lost     ? lost.toFixed(1)      : '—');
+  set('weightRemaining', remaining ? 'Reste ' + remaining.toFixed(1) + ' kg' : 'Reste —');
+
+  // Progress %
+  const totalToLose = g.startWeight - g.goalWeight;
+  const pct = lost && totalToLose > 0 ? Math.min(100, (lost / totalToLose) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  set('progressPct', pct.toFixed(1) + '%');
+
+  // Weight trend (last 7 days with weight)
+  const last7Health = healthSorted.filter(h=>h.poids).slice(0,7);
+  let trendText = '—';
+  if (last7Health.length >= 2) {
+    const recent = last7Health[0].poids;
+    const old    = last7Health[last7Health.length-1].poids;
+    const diff   = recent - old;
+    trendText = (diff < 0 ? '▼ ' : '▲ ') + Math.abs(diff).toFixed(1) + ' kg / 7j';
+  }
+  set('weightTrend', trendText);
+
+  // --- Estimated date ---
+  set('estimatedDate', estimateGoalDate(healthSorted, g));
+
+  // --- Nutrition 7 days ---
+  const last7days = getLastNDays(7);
+  const nutri7 = last7days.map(d => {
+    const meals = data.nutrition.filter(n => n.date === d);
+    return {
+      cal:  sum(meals.map(m=>m.calories||0)),
+      prot: sum(meals.map(m=>m.proteines||0)),
+    };
+  });
+  const nutri7withData = nutri7.filter(d => d.cal > 0);
+  const avgCal  = nutri7withData.length ? avg(nutri7withData.map(d=>d.cal)) : null;
+  const avgProt = nutri7withData.length ? avg(nutri7withData.map(d=>d.prot)) : null;
+
+  set('avgCal',  avgCal  ? Math.round(avgCal)  : '—');
+  set('avgProt', avgProt ? Math.round(avgProt) : '—');
+
+  const calDiff = avgCal ? Math.round(avgCal - g.calGoal) : null;
+  set('calGoalDiff', calDiff !== null ? (calDiff < 0 ? '▼ ' : '▲ ') + Math.abs(calDiff) + ' vs objectif' : '—');
+
+  const midProt = (g.protMin + g.protMax) / 2;
+  const protDiff = avgProt ? Math.round(avgProt - midProt) : null;
+  set('protGoalDiff', protDiff !== null ? (protDiff >= 0 ? '✓ objectif atteint' : '▼ ' + Math.abs(protDiff) + 'g en dessous') : '—');
+
+  const deficit = avgCal ? Math.round(g.calGoal - avgCal) : null;
+  set('deficit', deficit !== null ? deficit : '—');
+
+  // Nutritional adherence
+  const calOk   = nutri7withData.filter(d => d.cal <= g.calGoal * 1.05).length;
+  const adh     = nutri7withData.length ? Math.round((calOk / nutri7withData.length) * 100) : null;
+  set('adherence', adh !== null ? adh : '—');
+
+  // --- Activity ---
+  const weekStart = getWeekStart(today());
+  const sessionsThisWeek = getUniqueSessionDates(weekStart);
+  set('weekSessions', sessionsThisWeek);
+  set('sessionGoal', `Objectif ${g.sessionsMin}–${g.sessionsMax}/sem`);
+
+  const srPct = g.sessionsMin ? Math.round((sessionsThisWeek / g.sessionsMin) * 100) : 0;
+  set('successRate', Math.min(srPct, 100));
+
+  // Steps
+  const last7StepsData = last7days.map(d => {
+    const h = data.health.find(hh => hh.date === d);
+    return h && h.pas ? h.pas : null;
+  }).filter(v => v !== null);
+  const avgS = last7StepsData.length ? Math.round(avg(last7StepsData)) : null;
+  set('avgSteps', avgS ? avgS.toLocaleString('fr-FR') : '—');
+  const stepsDiff = avgS ? avgS - g.stepsMin : null;
+  set('stepsGoalDiff', stepsDiff !== null ? (stepsDiff >= 0 ? '✓ objectif atteint' : '▼ ' + Math.abs(Math.round(stepsDiff)).toLocaleString('fr-FR') + ' pas') : '—');
+
+  // Tracking days
+  const uniqueDates = new Set([
+    ...data.nutrition.map(n=>n.date),
+    ...data.health.map(h=>h.date),
+    ...data.training.map(t=>t.date),
+  ]);
+  set('trackingDays', uniqueDates.size);
+
+  // Header badge
+  document.getElementById('weightBadge').innerHTML = currentW
+    ? `<div>${currentW.toFixed(1)} kg</div><div style="font-size:11px;color:var(--accent)">${lost ? '−' + lost.toFixed(1) + ' kg' : ''}</div>`
+    : '';
+
+  // Charts
+  renderWeightChart();
+  renderCalChart();
+}
+
+function getUniqueSessionDates(fromDate) {
+  return new Set(
+    data.training.filter(t => t.date >= fromDate).map(t => t.date)
+  ).size;
+}
+
+function estimateGoalDate(healthSorted, g) {
+  const withWeight = healthSorted.filter(h => h.poids);
+  if (withWeight.length < 3) return '—';
+
+  const recent = withWeight.slice(0, Math.min(14, withWeight.length));
+  if (recent.length < 2) return '—';
+
+  const newest = recent[0];
+  const oldest = recent[recent.length - 1];
+  const daysDiff = (new Date(newest.date) - new Date(oldest.date)) / 86400000;
+  if (daysDiff < 1) return '—';
+
+  const kgPerDay = (oldest.poids - newest.poids) / daysDiff;
+  if (kgPerDay <= 0) return 'Tendance plate';
+
+  const remaining = newest.poids - g.goalWeight;
+  if (remaining <= 0) return '🎯 Objectif atteint !';
+
+  const daysLeft = Math.round(remaining / kgPerDay);
+  const targetDate = new Date();
+  targetDate.setDate(targetDate.getDate() + daysLeft);
+  return targetDate.toLocaleDateString('fr-FR', { day:'2-digit', month:'long', year:'numeric' });
+}
+
+/* ================================================================
+   NUTRITION REFRESH
+================================================================ */
+function refreshAddTabSummary() {
+  const todayMeals = data.nutrition.filter(n => n.date === today());
+  const totCal  = Math.round(sum(todayMeals.map(m=>m.calories||0)));
+  const totProt = (sum(todayMeals.map(m=>m.proteines||0))).toFixed(1);
+  const totCarb = (sum(todayMeals.map(m=>m.glucides||0))).toFixed(1);
+  const totFat  = (sum(todayMeals.map(m=>m.lipides||0))).toFixed(1);
+
+  document.getElementById('addTabStats').innerHTML = `
+    <div class="stat-card amber"><div class="stat-label">Calories</div><div class="stat-value" style="font-size:18px;">${totCal}<span class="stat-unit">kcal</span></div></div>
+    <div class="stat-card blue"><div class="stat-label">Protéines</div><div class="stat-value" style="font-size:18px;">${totProt}<span class="stat-unit">g</span></div></div>
+    <div class="stat-card"><div class="stat-label">Glucides</div><div class="stat-value" style="font-size:18px;">${totCarb}<span class="stat-unit">g</span></div></div>
+    <div class="stat-card"><div class="stat-label">Lipides</div><div class="stat-value" style="font-size:18px;">${totFat}<span class="stat-unit">g</span></div></div>
+  `;
+}
+
+function refreshNutritionToday() {
+  const g = data.goals;
+  const todayMeals = data.nutrition.filter(n => n.date === today());
+  const totCal  = Math.round(sum(todayMeals.map(m=>m.calories||0)));
+  const totProt = parseFloat((sum(todayMeals.map(m=>m.proteines||0))).toFixed(1));
+  const totCarb = parseFloat((sum(todayMeals.map(m=>m.glucides||0))).toFixed(1));
+  const totFat  = parseFloat((sum(todayMeals.map(m=>m.lipides||0))).toFixed(1));
+
+  set('todayDateLabel', formatDate(today()));
+
+  document.getElementById('todayNutriStats').innerHTML = `
+    <div class="stat-card amber"><div class="stat-label">Calories</div><div class="stat-value" style="font-size:18px;">${totCal}<span class="stat-unit">kcal</span></div></div>
+    <div class="stat-card blue"><div class="stat-label">Protéines</div><div class="stat-value" style="font-size:18px;">${totProt}<span class="stat-unit">g</span></div></div>
+    <div class="stat-card"><div class="stat-label">Glucides</div><div class="stat-value" style="font-size:18px;">${totCarb}<span class="stat-unit">g</span></div></div>
+    <div class="stat-card"><div class="stat-label">Lipides</div><div class="stat-value" style="font-size:18px;">${totFat}<span class="stat-unit">g</span></div></div>
+  `;
+
+  const calPct  = Math.min(100, (totCal / g.calGoal) * 100);
+  const protPct = Math.min(100, (totProt / g.protMin) * 100);
+  document.getElementById('calProgressFill').style.width = calPct + '%';
+  document.getElementById('protProgressFill').style.width = protPct + '%';
+  set('calProgressLabel',  `${totCal} / ${g.calGoal} kcal`);
+  set('protProgressLabel', `${totProt} / ${g.protMin} g`);
+
+  // Group by meal type
+  const byMeal = {};
+  todayMeals.forEach(m => { (byMeal[m.repas] = byMeal[m.repas]||[]).push(m); });
+
+  const todayMealsEl = document.getElementById('todayMeals');
+  if (!Object.keys(byMeal).length) {
+    todayMealsEl.innerHTML = '<div class="empty-state"><div class="es-icon">🍽️</div>Aucun repas enregistré aujourd\'hui</div>';
+    return;
+  }
+
+  todayMealsEl.innerHTML = Object.entries(byMeal).map(([meal, items]) => `
+    <div style="margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;">${meal}</div>
+      <table class="meal-table">
+        <tr><th>Aliment</th><th style="text-align:right">Qt.</th><th style="text-align:right">kcal</th><th style="text-align:right">P</th><th style="text-align:right;width:28px"></th></tr>
+        ${items.map(it => `<tr>
+          <td>${it.aliment}</td>
+          <td style="text-align:right;color:var(--text2)">${it.quantite||'—'}g</td>
+          <td style="text-align:right;font-family:var(--mono);color:var(--accent3)">${Math.round(it.calories||0)}</td>
+          <td style="text-align:right;font-family:var(--mono);color:var(--accent2)">${(it.proteines||0).toFixed(0)}g</td>
+          <td style="text-align:right"><button onclick="deleteMeal(${it.id})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 4px;">✕</button></td>
+        </tr>`).join('')}
+      </table>
+    </div>
+  `).join('');
+}
+
+function deleteMeal(id) {
+  data.nutrition = data.nutrition.filter(n => n.id !== id);
+  persist('nutrition');
+  refreshNutritionToday();
+  refreshAddTabSummary();
+}
+
+function refreshNutriCharts() {
+  const days14 = getLastNDays(14);
+  const labels = days14.map(d => d.slice(5));
+  const calData = days14.map(d => Math.round(sum(data.nutrition.filter(n=>n.date===d).map(m=>m.calories||0))));
+  const protData = days14.map(d => parseFloat((sum(data.nutrition.filter(n=>n.date===d).map(m=>m.proteines||0))).toFixed(1)));
+
+  renderBarChart('nutri7Chart', labels, [{
+    label:'Calories', data: calData,
+    backgroundColor: 'rgba(245,158,11,.6)', borderColor:'#f59e0b', borderWidth:1,
+  }], data.goals.calGoal, 'kcal');
+
+  renderBarChart('prot7Chart', labels, [{
+    label:'Protéines (g)', data: protData,
+    backgroundColor: 'rgba(96,165,250,.6)', borderColor:'#60a5fa', borderWidth:1,
+  }], data.goals.protMin, 'g');
+}
+
+/* ================================================================
+   TRAINING REFRESH
+================================================================ */
+function refreshTrainHistory() {
+  const el = document.getElementById('trainHistoryList');
+  const sorted = [...data.training].sort((a,b) => b.date.localeCompare(a.date));
+  if (!sorted.length) {
+    el.innerHTML = '<div class="empty-state"><div class="es-icon">🏋️</div>Aucune séance enregistrée</div>';
+    return;
+  }
+
+  // Group by date
+  const byDate = {};
+  sorted.forEach(t => { (byDate[t.date]=byDate[t.date]||[]).push(t); });
+
+  el.innerHTML = Object.entries(byDate).slice(0,30).map(([date, entries]) => `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;margin-bottom:6px;">${formatDate(date)} — ${entries[0].seance||'Séance'}</div>
+      ${entries.map(e => `
+        <div class="list-item">
+          <div class="list-icon green">💪</div>
+          <div class="list-body">
+            <div class="list-name">${e.exercice||'Exercice'}</div>
+            <div class="list-sub">${e.series_reelles||0}×${e.reps_reelles||0} @ ${e.charge_reelle||0}kg ${e.cardio_duree?'| Cardio: '+e.cardio_duree+'min':''}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="list-value">${e.charge_reelle||0}<span style="font-size:11px;color:var(--text2)">kg</span></div>
+            ${e.ressenti?`<div style="font-size:11px;color:var(--text3)">${'⭐'.repeat(Math.min(5,e.ressenti))}</div>`:''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function refreshTrainStats() {
+  const el = document.getElementById('trainGlobalStats');
+  const uniqueDates = [...new Set(data.training.map(t=>t.date))].sort();
+  const totalSessions = uniqueDates.length;
+  const totalExos = data.training.length;
+  const totalCardio = sum(data.training.map(t=>t.cardio_duree||0));
+
+  el.innerHTML = `
+    <div class="stat-card accent"><div class="stat-label">Séances total</div><div class="stat-value">${totalSessions}</div></div>
+    <div class="stat-card"><div class="stat-label">Exercices logués</div><div class="stat-value">${totalExos}</div></div>
+    <div class="stat-card blue"><div class="stat-label">Cardio total</div><div class="stat-value" style="font-size:18px;">${totalCardio}<span class="stat-unit">min</span></div></div>
+    <div class="stat-card"><div class="stat-label">Dernière séance</div><div class="stat-value" style="font-size:13px;">${uniqueDates.length ? formatDate(uniqueDates[uniqueDates.length-1]) : '—'}</div></div>
+  `;
+
+  renderTrainWeekChart();
+}
+
+function renderTrainWeekChart() {
+  const weeks = [];
+  const now = new Date();
+  for (let w = 7; w >= 0; w--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - w * 7);
+    const ws = getWeekStart(d.toISOString().slice(0,10));
+    const we = new Date(ws);
+    we.setDate(we.getDate() + 6);
+    const weStr = we.toISOString().slice(0,10);
+    weeks.push({ start: ws, end: weStr, label: ws.slice(5) });
+  }
+  const sessionCounts = weeks.map(w =>
+    new Set(data.training.filter(t => t.date >= w.start && t.date <= w.end).map(t=>t.date)).size
+  );
+
+  renderBarChart('trainWeekChart', weeks.map(w=>w.label), [{
+    label:'Séances', data: sessionCounts,
+    backgroundColor: 'rgba(52,211,153,.6)', borderColor:'#34d399', borderWidth:1,
+  }], data.goals.sessionsMin, 'séances');
+}
+
+/* ================================================================
+   HEALTH REFRESH
+================================================================ */
+function refreshHealthStats() {
+  const last7days = getLastNDays(7);
+  const stepsData = last7days.map(d => {
+    const h = data.health.find(hh => hh.date === d);
+    return h && h.pas ? h.pas : null;
+  }).filter(v => v !== null);
+
+  const avgS = stepsData.length ? Math.round(avg(stepsData)) : null;
+  set('avgStepsCard', avgS ? avgS.toLocaleString('fr-FR') : '—');
+
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yesterdayStr = yesterday.toISOString().slice(0,10);
+  const yesterH = data.health.find(h => h.date === yesterdayStr);
+  set('yesterdaySteps', yesterH && yesterH.pas ? yesterH.pas.toLocaleString('fr-FR') : '—');
+}
+
+function refreshHealthHistory() {
+  const el = document.getElementById('healthHistoryList');
+  const sorted = [...data.health].sort((a,b) => b.date.localeCompare(a.date));
+  if (!sorted.length) {
+    el.innerHTML = '<div class="empty-state"><div class="es-icon">❤️</div>Aucune donnée santé</div>';
+    return;
+  }
+  el.innerHTML = sorted.slice(0,30).map(h => `
+    <div class="list-item">
+      <div class="list-icon blue">📊</div>
+      <div class="list-body">
+        <div class="list-name">${formatDate(h.date)}</div>
+        <div class="list-sub">${h.pas?'👟 '+h.pas.toLocaleString('fr-FR')+' pas ':''} ${h.sommeil?'💤 '+h.sommeil+'h ':''} ${h.energie?'⚡️'+h.energie+'/5':''}</div>
+      </div>
+      <div style="text-align:right;">
+        ${h.poids?`<div class="list-value">${h.poids}<span style="font-size:11px;color:var(--text2)">kg</span></div>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function refreshStepsChart() {
+  const days14 = getLastNDays(14);
+  const labels  = days14.map(d => d.slice(5));
+  const stepsData = days14.map(d => {
+    const h = data.health.find(hh => hh.date === d);
+    return h && h.pas ? h.pas : 0;
+  });
+
+  renderBarChart('stepsChart', labels, [{
+    label:'Pas', data: stepsData,
+    backgroundColor: 'rgba(96,165,250,.6)', borderColor:'#60a5fa', borderWidth:1,
+  }], data.goals.stepsMin, 'pas');
+}
+
+/* ================================================================
+   CHARTS
+================================================================ */
+const charts = {};
+
+function ensureChartJs(cb) {
+  if (window.Chart) { cb(); return; }
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+  s.onload = cb;
+  document.head.appendChild(s);
+}
+
+function chartDefaults() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1e2535',
+        titleColor: '#8a95a3',
+        bodyColor: '#e8ecf0',
+        borderColor: 'rgba(255,255,255,0.07)',
+        borderWidth: 1,
+      },
+    },
+    scales: {
+      x: { grid: { color:'rgba(255,255,255,0.04)' }, ticks: { color:'#4d5a6a', font:{size:10} } },
+      y: { grid: { color:'rgba(255,255,255,0.04)' }, ticks: { color:'#4d5a6a', font:{size:10} } },
+    },
+  };
+}
+
+function renderWeightChart() {
+  ensureChartJs(() => {
+    const sorted = [...data.health].filter(h=>h.poids).sort((a,b)=>a.date.localeCompare(b.date));
+    const labels = sorted.map(h=>h.date.slice(5));
+    const values = sorted.map(h=>h.poids);
+
+    if (charts.weight) charts.weight.destroy();
+    const ctx = document.getElementById('weightChart').getContext('2d');
+    charts.weight = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          borderColor: '#34d399',
+          backgroundColor: 'rgba(52,211,153,.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          pointBackgroundColor: '#34d399',
+        }, {
+          data: labels.map(() => data.goals.goalWeight),
+          borderColor: 'rgba(248,113,113,.4)',
+          borderDash: [4,4],
+          pointRadius: 0,
+          fill: false,
+        }]
+      },
+      options: { ...chartDefaults(), plugins: { ...chartDefaults().plugins } },
+    });
+  });
+}
+
+function renderCalChart() {
+  ensureChartJs(() => {
+    const days14 = getLastNDays(14);
+    const labels = days14.map(d=>d.slice(5));
+    const calData = days14.map(d => Math.round(sum(data.nutrition.filter(n=>n.date===d).map(m=>m.calories||0))));
+    const protData = days14.map(d => parseFloat((sum(data.nutrition.filter(n=>n.date===d).map(m=>m.proteines||0))).toFixed(1)));
+
+    if (charts.cal) charts.cal.destroy();
+    const ctx = document.getElementById('calChart').getContext('2d');
+    charts.cal = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label:'Calories', data: calData, backgroundColor:'rgba(245,158,11,.5)', borderColor:'#f59e0b', borderWidth:1, yAxisID:'y' },
+          { label:'Protéines', data: protData, type:'line', borderColor:'#60a5fa', backgroundColor:'transparent', tension:0.3, pointRadius:2, yAxisID:'y1' },
+        ]
+      },
+      options: {
+        ...chartDefaults(),
+        scales: {
+          x: chartDefaults().scales.x,
+          y: { ...chartDefaults().scales.y, position:'left' },
+          y1: { ...chartDefaults().scales.y, position:'right', grid:{ drawOnChartArea:false } },
+        },
+        plugins: {
+          ...chartDefaults().plugins,
+          legend: { display:true, labels:{ color:'#8a95a3', font:{size:11} } },
+        },
+      },
+    });
+  });
+}
+
+function renderBarChart(canvasId, labels, datasets, goalLine, unit) {
+  ensureChartJs(() => {
+    if (charts[canvasId]) charts[canvasId].destroy();
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return;
+
+    const dss = [...datasets];
+    if (goalLine) {
+      dss.push({
+        label: 'Objectif',
+        data: labels.map(() => goalLine),
+        type: 'line',
+        borderColor: 'rgba(248,113,113,.5)',
+        borderDash: [4,4],
+        pointRadius: 0,
+        fill: false,
+      });
+    }
+
+    charts[canvasId] = new Chart(ctx.getContext('2d'), {
+      type: 'bar',
+      data: { labels, datasets: dss },
+      options: {
+        ...chartDefaults(),
+        plugins: {
+          ...chartDefaults().plugins,
+          legend: { display: dss.length > 1, labels: { color:'#8a95a3', font:{size:11} } },
+          tooltip: {
+            ...chartDefaults().plugins.tooltip,
+            callbacks: { label: ctx => `${ctx.parsed.y} ${unit}` },
+          },
+        },
+      },
+    });
+  });
+}
+
+/* ================================================================
+   BADGES
+================================================================ */
+const BADGE_DEFS = [
+  { id:'week1',    icon:'🗓️',  name:'Première semaine',   desc:'7 jours de suivi',        check: () => uniqueTrackingDays() >= 7 },
+  { id:'sess10',   icon:'🏋️',  name:'10 séances',         desc:'10 séances réalisées',    check: () => uniqueSessionDates() >= 10 },
+  { id:'kg5',      icon:'⚡️',  name:'−5 kg',              desc:'5 kg perdus',             check: () => weightLost() >= 5 },
+  { id:'kg10',     icon:'🔥',  name:'−10 kg',             desc:'10 kg perdus',            check: () => weightLost() >= 10 },
+  { id:'days30',   icon:'📅',  name:'30 jours',           desc:'30 jours de suivi',       check: () => uniqueTrackingDays() >= 30 },
+  { id:'steps7',   icon:'👟',  name:'Marcheur assidu',    desc:'Objectif pas 7j d\'affilée', check: () => stepsGoalStreak() >= 7 },
+  { id:'prot7',    icon:'💪',  name:'Protéines au top',   desc:'Objectif protéines 7j d\'affilée', check: () => protGoalStreak() >= 7 },
+  { id:'kg20',     icon:'🏆',  name:'−20 kg',             desc:'20 kg perdus',            check: () => weightLost() >= 20 },
+];
+
+function uniqueTrackingDays() {
+  return new Set([
+    ...data.nutrition.map(n=>n.date),
+    ...data.health.map(h=>h.date),
+    ...data.training.map(t=>t.date),
+  ]).size;
+}
+
+function uniqueSessionDates() {
+  return new Set(data.training.map(t=>t.date)).size;
+}
+
+function weightLost() {
+  const sorted = [...data.health].filter(h=>h.poids).sort((a,b)=>b.date.localeCompare(a.date));
+  if (!sorted.length) return 0;
+  return Math.max(0, data.goals.startWeight - sorted[0].poids);
+}
+
+function stepsGoalStreak() {
+  let streak = 0;
+  const sorted = [...data.health].filter(h=>h.pas).sort((a,b)=>b.date.localeCompare(a.date));
+  for (const h of sorted) {
+    if (h.pas >= data.goals.stepsMin) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function protGoalStreak() {
+  let streak = 0;
+  const last30 = getLastNDays(30).reverse();
+  for (const d of last30) {
+    const meals = data.nutrition.filter(n=>n.date===d);
+    const totProt = sum(meals.map(m=>m.proteines||0));
+    if (totProt >= data.goals.protMin) streak++;
+    else if (meals.length) break;
+  }
+  return streak;
+}
+
+function checkBadges() {
+  let newBadge = false;
+  BADGE_DEFS.forEach(b => {
+    if (!data.badges[b.id] && b.check()) {
+      data.badges[b.id] = { earned: true, date: today() };
+      newBadge = true;
+      setTimeout(() => toast('🏅 Badge débloqué : ' + b.name, 3000), 500);
+    }
+  });
+  if (newBadge) save(LS_KEYS.badges, data.badges);
+}
+
+function renderBadges() {
+  document.getElementById('badgesGrid').innerHTML = BADGE_DEFS.map(b => {
+    const earned = data.badges[b.id];
+    return `<div class="badge-card ${earned?'earned':''}">
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+      ${earned ? `<div style="font-size:10px;color:var(--text3);margin-top:4px;">${formatDate(earned.date)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ================================================================
+   IMPORT CSV / JSON
+================================================================ */
+function importCSV(event, type) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const content = e.target.result.trim();
+    let imported = 0;
+
+    if (file.name.endsWith('.json')) {
+      try {
+        const parsed = JSON.parse(content);
+        const arr = Array.isArray(parsed) ? parsed : (parsed[type] || []);
+        arr.forEach(row => { row.id = row.id || Date.now() + Math.random(); data[type].push(row); });
+        imported = arr.length;
+      } catch { toast('❌ Erreur JSON'); return; }
+    } else {
+      // CSV
+      const lines = content.split('\n').filter(l => l.trim());
+      if (lines.length < 2) { toast('❌ CSV vide'); return; }
+      const headers = lines[0].split(',').map(h => h.trim());
+      const existing = new Set(data[type].map(r => JSON.stringify({date:r.date, aliment:r.aliment, exercice:r.exercice, pas:r.pas})));
+
+      for (let i = 1; i < lines.length; i++) {
+        const values = parseCSVLine(lines[i]);
+        if (values.length < 2) continue;
+        const row = { id: Date.now() + i };
+        headers.forEach((h, idx) => {
+          const v = values[idx] ? values[idx].trim() : '';
+          // Auto-cast numbers
+          row[h] = isNaN(v) || v === '' ? v : parseFloat(v);
+        });
+        data[type].push(row);
+        imported++;
+      }
+    }
+
+    persist(type);
+    checkBadges();
+    toast(`✅ ${imported} lignes importées (${type})`);
+    event.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (const ch of line) {
+    if (ch === '"') { inQuotes = !inQuotes; }
+    else if (ch === ',' && !inQuotes) { result.push(current); current = ''; }
+    else { current += ch; }
+  }
+  result.push(current);
+  return result;
+}
+
+/* ================================================================
+   EXPORT
+================================================================ */
+function exportJSON() {
+  const payload = JSON.stringify({
+    exportDate: today(),
+    goals: data.goals,
+    nutrition: data.nutrition,
+    training: data.training,
+    health: data.health,
+    badges: data.badges,
+  }, null, 2);
+  download('fittrack_export_' + today() + '.json', payload, 'application/json');
+  toast('📦 Export JSON téléchargé');
+}
+
+function exportCSV(type) {
+  const headers = {
+    nutrition: ['date','repas','aliment','quantite','calories','proteines','glucides','lipides'],
+    training:  ['date','seance','exercice','series_prevues','reps_prevues','charge_cible','series_reelles','reps_reelles','charge_reelle','cardio_duree','ressenti'],
+    health:    ['date','poids','pas','sommeil','energie','stress','glycemie_matin','tour_taille','tour_poitrine','tour_bras','tour_cuisse','commentaire'],
+  }[type];
+
+  const rows = data[type].map(r => headers.map(h => {
+    const v = r[h] !== undefined ? r[h] : '';
+    return String(v).includes(',') ? `"${v}"` : v;
+  }).join(','));
+
+  const csv = [headers.join(','), ...rows].join('\n');
+  download(`fittrack_${type}_${today()}.csv`, csv, 'text/csv;charset=utf-8;');
+  toast(`📊 CSV ${type} téléchargé`);
+}
+
+function download(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ================================================================
+   RESET
+================================================================ */
+function resetAllData() {
+  if (!confirm('Supprimer TOUTES les données ? Cette action est irréversible.')) return;
+  Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k));
+  data = { nutrition:[], training:[], health:[], goals:{...DEFAULT_GOALS}, badges:{} };
+  toast('🗑️ Données supprimées');
+  refreshDashboard();
+}
+
+/* ================================================================
+   INIT
+================================================================ */
+function initDates() {
+  const t = today();
+  document.getElementById('currentDate').textContent =
+    new Date().toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  ['mealDate','trainDate','healthDate'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = t;
+  });
+}
+
+function init() {
+  initDates();
+  fillGoalInputs();
+  refreshDashboard();
+  refreshAddTabSummary();
+  checkBadges();
+}
+
+init();
+</script>
+</body>
+</html>

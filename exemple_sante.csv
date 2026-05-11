@@ -1,0 +1,10 @@
+date,poids,pas,sommeil,energie,stress,glycemie_matin,tour_taille,tour_poitrine,tour_bras,tour_cuisse,commentaire
+2025-01-01,135.0,5200,7,3,3,95,125,118,42,72,Début du programme
+2025-01-08,134.2,7800,7.5,4,2,90,124,117,41.5,71.5,Bonne semaine
+2025-01-15,133.5,9100,8,4,2,88,123,116,41,71,Objectif pas atteint
+2025-01-22,132.8,8400,7,3,3,87,122.5,115.5,41,70.5,Fatigue milieu de semaine
+2025-01-29,132.0,9500,7.5,5,1,85,122,115,40.5,70,Excellent moral
+2025-02-05,131.4,8900,8,4,2,84,121.5,114.5,40.5,69.5,
+2025-02-12,130.6,10200,7,5,2,83,121,114,40,69,Record de pas !
+2025-02-19,129.9,8600,7.5,4,3,82,120.5,113.5,40,68.5,Légère courbature
+2025-02-26,129.2,9300,8,4,1,81,120,113,39.5,68,Super semaine !
